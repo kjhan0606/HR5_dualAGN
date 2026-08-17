@@ -95,7 +95,172 @@ MKAGN_DTYPE = np.dtype(
     ],
     align=True,
 )
+MKAGN_DTYPE_336 = np.dtype(
+    {
+        "names": (
+            "x",
+            "y",
+            "z",
+            "vx",
+            "vy",
+            "vz",
+            "mass",
+            "Lbol",
+            "LhX",
+            "sink_id",
+            "mode",
+            "gid",
+            "global_gid",
+            "Mstar",
+            "Mgas",
+            "Mtot",
+            "Mdm",
+        ),
+        "formats": (
+            "<f8",
+            "<f8",
+            "<f8",
+            "<f8",
+            "<f8",
+            "<f8",
+            "<f8",
+            "<f8",
+            "<f8",
+            "<i4",
+            "<i4",
+            "<i4",
+            "<i4",
+            "<f8",
+            "<f8",
+            "<f8",
+            "<f8",
+        ),
+        "offsets": (
+            0,
+            8,
+            16,
+            24,
+            32,
+            40,
+            48,
+            192,
+            200,
+            288,
+            292,
+            296,
+            300,
+            304,
+            312,
+            320,
+            328,
+        ),
+        "itemsize": 336,
+    }
+)
+MKAGN_DTYPE_200 = np.dtype(
+    {
+        "names": (
+            "x",
+            "y",
+            "z",
+            "vx",
+            "vy",
+            "vz",
+            "mass",
+            "dMsmbh",
+            "dMBH_coarse",
+            "dMEd_coarse",
+            "Esave",
+            "Smag",
+            "eps",
+            "sink_id",
+            "mode",
+            "dtnew",
+            "dMBHoverdt",
+            "dMEdoverdt",
+            "Lbol",
+        ),
+        "formats": (
+            "<f8",
+            "<f8",
+            "<f8",
+            "<f8",
+            "<f8",
+            "<f8",
+            "<f8",
+            "<f8",
+            "<f8",
+            "<f8",
+            "<f8",
+            "<f8",
+            "<f8",
+            "<i4",
+            "<i4",
+            "<f8",
+            "<f8",
+            "<f8",
+            "<f8",
+        ),
+        "offsets": (
+            0,
+            8,
+            16,
+            24,
+            32,
+            40,
+            48,
+            112,
+            120,
+            128,
+            136,
+            144,
+            152,
+            160,
+            164,
+            168,
+            176,
+            184,
+            192,
+        ),
+        "itemsize": 200,
+    }
+)
 MKAGN_ID_OFFSETS = {200: 160, 336: 288, 360: 312}
+
+SINK_HOST_BASE_FIELDS = [
+    ("sink_id", "<i8"),
+    ("fof_index", "<i8"),
+    ("psb_index", "<i8"),
+    ("galaxy_gid", "<i8"),
+    ("background", "<i4"),
+    ("host_total_mass_msun_h", "<f8"),
+    ("host_dm_mass_msun_h", "<f8"),
+    ("host_gas_mass_msun_h", "<f8"),
+    ("host_sink_mass_msun_h", "<f8"),
+    ("host_stellar_mass_msun_h", "<f8"),
+]
+SINK_HOST_COUNT_FIELDS = [
+    ("host_dm_count", "<i8"),
+    ("host_gas_count", "<i8"),
+    ("host_stellar_count", "<i8"),
+    ("host_particle_count", "<i8"),
+]
+SINK_HOST_DTYPE = np.dtype(
+    [
+        *SINK_HOST_BASE_FIELDS,
+        *SINK_HOST_COUNT_FIELDS,
+    ]
+)
+
+HOST_RELATION_LABELS = np.array(
+    (
+        "no direct PSB assignment",
+        "sink outside a PSB galaxy",
+        "same PSB galaxy",
+        "distinct PSB galaxies in one FoF halo",
+        "distinct FoF haloes",
+    )
+)
 
 
 @dataclass(frozen=True)
@@ -152,6 +317,10 @@ def read_mkagn_snapshot(path: Path) -> tuple[float, float, np.ndarray]:
             )
         if record_size == MKAGN_DTYPE.itemsize:
             dtype = MKAGN_DTYPE
+        elif record_size == MKAGN_DTYPE_336.itemsize:
+            dtype = MKAGN_DTYPE_336
+        elif record_size == MKAGN_DTYPE_200.itemsize:
+            dtype = MKAGN_DTYPE_200
         else:
             dtype = np.dtype(
                 {
@@ -163,6 +332,142 @@ def read_mkagn_snapshot(path: Path) -> tuple[float, float, np.ndarray]:
             )
         records = np.fromfile(stream, dtype=dtype, count=int(count[0]))
     return float(redshift[0]), float(local_timestep_yr[0]), records
+
+
+def read_sink_host_catalog(path: Path) -> np.ndarray:
+    """Read the compact sink-to-PSB table produced by the HR5 extractor."""
+
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    with path.open(encoding="ascii") as stream:
+        header = stream.readline().strip().split(",")
+    field_index = {name: index for index, name in enumerate(header)}
+    required = [name for name, _ in SINK_HOST_BASE_FIELDS]
+    missing = set(required) - set(field_index)
+    if missing:
+        raise ValueError(f"Sink host catalog is missing columns: {sorted(missing)}")
+    available_counts = [
+        name for name, _ in SINK_HOST_COUNT_FIELDS if name in field_index
+    ]
+    selected = required + available_counts
+    selected_dtype = np.dtype(
+        [(name, SINK_HOST_DTYPE.fields[name][0]) for name in selected]
+    )
+    loaded = np.loadtxt(
+        path,
+        delimiter=",",
+        skiprows=1,
+        usecols=tuple(field_index[name] for name in selected),
+        dtype=selected_dtype,
+        ndmin=1,
+    )
+    records = np.empty(loaded.size, dtype=SINK_HOST_DTYPE)
+    for name in required + available_counts:
+        records[name] = loaded[name]
+    for name, _ in SINK_HOST_COUNT_FIELDS:
+        if name not in available_counts:
+            records[name] = -1
+    if records.size == 0:
+        return records
+    if np.any(records["sink_id"] <= 0):
+        raise ValueError("Sink host catalog contains a nonpositive sink identifier")
+    identifier = np.sort(records["sink_id"])
+    if np.any(np.diff(identifier) == 0):
+        raise ValueError("Sink host catalog contains duplicate sink identifiers")
+    valid_background = np.isin(records["background"], (0, 1))
+    if not np.all(valid_background):
+        raise ValueError("Sink host catalog contains an invalid background flag")
+    assigned = records["background"] == 0
+    if np.any(records["galaxy_gid"][assigned] < 0):
+        raise ValueError("A PSB member has no galaxy identifier")
+    if np.any(records["galaxy_gid"][~assigned] != -1):
+        raise ValueError("A background sink has a PSB galaxy identifier")
+    for name, _ in SINK_HOST_COUNT_FIELDS:
+        value = records[name]
+        if np.any(value < -1):
+            raise ValueError(f"Sink host catalog contains an invalid {name}")
+    return records
+
+
+def lookup_sink_hosts(sink_id: np.ndarray, host_catalog: np.ndarray) -> np.ndarray:
+    """Return the row of each sink in a direct HR5 host catalog, or ``-1``."""
+
+    query = np.asarray(sink_id, dtype=np.int64)
+    if host_catalog.dtype != SINK_HOST_DTYPE:
+        raise ValueError("host_catalog has an incompatible dtype")
+    if host_catalog.size == 0:
+        return np.full(query.shape, -1, dtype=np.int64)
+    order = np.argsort(host_catalog["sink_id"], kind="stable")
+    ordered_id = host_catalog["sink_id"][order]
+    position = np.searchsorted(ordered_id, query)
+    inside = position < ordered_id.size
+    found = np.zeros(query.shape, dtype=bool)
+    found[inside] = ordered_id[position[inside]] == query[inside]
+    result = np.full(query.shape, -1, dtype=np.int64)
+    result[found] = order[position[found]]
+    return result
+
+
+def classify_sink_pair_hosts(
+    first_id: np.ndarray,
+    second_id: np.ndarray,
+    host_catalog: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Classify whether the two SMBHs occupy the same or distinct HR5 hosts.
+
+    Codes index :data:`HOST_RELATION_LABELS`. Sinks absent from the direct PSB
+    table take code 0, explicitly extracted FoF-background sinks take code 1,
+    and direct PSB assignments take codes 2 through 4.
+    """
+
+    first = np.asarray(first_id, dtype=np.int64)
+    second = np.asarray(second_id, dtype=np.int64)
+    if first.shape != second.shape:
+        raise ValueError("The two sink-identifier arrays must have the same shape")
+    first_row = lookup_sink_hosts(first, host_catalog)
+    second_row = lookup_sink_hosts(second, host_catalog)
+    relation = np.zeros(first.shape, dtype=np.int8)
+    found = (first_row >= 0) & (second_row >= 0)
+    if not np.any(found):
+        return relation, first_row, second_row
+
+    found_index = np.flatnonzero(found)
+    first_found = host_catalog[first_row[found]]
+    second_found = host_catalog[second_row[found]]
+    background = (first_found["background"] == 1) | (second_found["background"] == 1)
+    relation[found_index[background]] = 1
+
+    assigned = ~background
+    assigned_index = found_index[assigned]
+    first_assigned = first_found[assigned]
+    second_assigned = second_found[assigned]
+    same_psb = first_assigned["galaxy_gid"] == second_assigned["galaxy_gid"]
+    relation[assigned_index[same_psb]] = 2
+    different_psb = ~same_psb
+    same_fof = (
+        first_assigned["fof_index"][different_psb]
+        == second_assigned["fof_index"][different_psb]
+    )
+    different_index = assigned_index[different_psb]
+    relation[different_index[same_fof]] = 3
+    relation[different_index[~same_fof]] = 4
+    return relation, first_row, second_row
+
+
+def hard_xray_luminosity_from_bolometric(
+    bolometric_luminosity_erg_s: np.ndarray | float,
+) -> np.ndarray:
+    """Recover the 2--10 keV luminosity used by the legacy MkAGN calculation."""
+
+    bolometric = np.asarray(bolometric_luminosity_erg_s, dtype=np.float64)
+    hard_xray = np.zeros_like(bolometric)
+    positive = np.isfinite(bolometric) & (bolometric > 0.0)
+    scaled = bolometric[positive] / (1.0e10 * 3.9e33)
+    hard_xray[positive] = bolometric[positive] / (
+        4.073 * scaled ** (-0.026) + 12.60 * scaled**0.078
+    )
+    hard_xray[~np.isfinite(bolometric)] = np.nan
+    return hard_xray
 
 
 def infer_capture_receivers(
@@ -327,8 +632,10 @@ def find_agn_pair_population(
         "vy",
         "vz",
         "Lbol",
-        luminosity_field,
     }
+    available_luminosity_fields = {"Lbol", "LhX"}
+    if luminosity_field not in available_luminosity_fields:
+        required.add(luminosity_field)
     if records.dtype.names is None or not required.issubset(records.dtype.names):
         raise ValueError("The MkAGN record does not contain the requested AGN fields")
     if dimensionless_hubble <= 0.0:
@@ -346,7 +653,17 @@ def find_agn_pair_population(
     )
     population = records[usable]
     population_mass = mass_msun[usable]
-    luminosity = np.asarray(population[luminosity_field], dtype=np.float64)
+    population_lbol = np.asarray(population["Lbol"], dtype=np.float64)
+    if "LhX" in population.dtype.names:
+        population_lhx = np.asarray(population["LhX"], dtype=np.float64)
+    else:
+        population_lhx = hard_xray_luminosity_from_bolometric(population_lbol)
+    if luminosity_field == "Lbol":
+        luminosity = population_lbol
+    elif luminosity_field == "LhX":
+        luminosity = population_lhx
+    else:
+        luminosity = np.asarray(population[luminosity_field], dtype=np.float64)
     active = np.isfinite(luminosity) & (luminosity >= luminosity_threshold_erg_s)
 
     empty = {
@@ -436,15 +753,15 @@ def find_agn_pair_population(
         "separation_pkpc": separation_pkpc,
         "mass_1_msun": primary_mass,
         "mass_2_msun": secondary_mass,
-        "luminosity_1_erg_s": np.asarray(primary_record[luminosity_field], dtype=np.float64),
-        "luminosity_2_erg_s": np.asarray(secondary_record[luminosity_field], dtype=np.float64),
-        "lbol_1_erg_s": np.asarray(primary_record["Lbol"], dtype=np.float64),
-        "lbol_2_erg_s": np.asarray(secondary_record["Lbol"], dtype=np.float64),
-        "lhx_1_erg_s": np.asarray(primary_record["LhX"], dtype=np.float64),
-        "lhx_2_erg_s": np.asarray(secondary_record["LhX"], dtype=np.float64),
-        "eddington_ratio_1": np.asarray(primary_record["Lbol"], dtype=np.float64)
+        "luminosity_1_erg_s": luminosity[primary],
+        "luminosity_2_erg_s": luminosity[secondary],
+        "lbol_1_erg_s": population_lbol[primary],
+        "lbol_2_erg_s": population_lbol[secondary],
+        "lhx_1_erg_s": population_lhx[primary],
+        "lhx_2_erg_s": population_lhx[secondary],
+        "eddington_ratio_1": population_lbol[primary]
         / (eddington_coefficient * primary_mass),
-        "eddington_ratio_2": np.asarray(secondary_record["Lbol"], dtype=np.float64)
+        "eddington_ratio_2": population_lbol[secondary]
         / (eddington_coefficient * secondary_mass),
         "active_1": active_primary,
         "active_2": active_secondary,
@@ -574,6 +891,7 @@ def spatial_jackknife_pair_statistics(
     total_active = int(active_x.size)
     total_pair = int(np.count_nonzero(selected))
     retained_volume = volume_cmpc3 * (region_count - 1.0) / region_count
+    active_density_sample = (total_active - active_count_by_region) / retained_volume
     density_sample = (total_pair - pair_count_by_region) / retained_volume
     retained_active = total_active - active_count_by_region
     fraction_sample = np.divide(
@@ -593,6 +911,8 @@ def spatial_jackknife_pair_statistics(
 
     return {
         "region_count": int(region_count),
+        "active_number_density": total_active / volume_cmpc3,
+        "active_number_density_jackknife_error": error(active_density_sample),
         "number_density": total_pair / volume_cmpc3,
         "number_density_jackknife_error": error(density_sample),
         "pair_fraction": total_pair / total_active if total_active else float("nan"),
@@ -622,7 +942,7 @@ def project_pair_observables(
     dimensionless_hubble: float,
     hubble_kms_mpc: float,
     box_size_cmpc_over_h: float = 717.229040,
-) -> tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Project physical pairs and include Hubble flow in line-of-sight velocity."""
 
     position_1 = np.asarray(position_1_cmpc_over_h, dtype=np.float64)
@@ -662,7 +982,7 @@ def interval_censored_cumulative_bounds(
     event_upper_gyr: np.ndarray,
     time_grid_gyr: np.ndarray,
     followup_gyr: float,
-) -> tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Bound cumulative incidence for interval events and common right censoring."""
 
     lower = np.asarray(event_lower_gyr, dtype=np.float64)
@@ -696,6 +1016,120 @@ def redshift_rate_model(
     z = np.asarray(redshift, dtype=np.float64)
     scaled = np.maximum(z / z_star, np.finfo(float).tiny)
     return phi_star * np.exp(-(scaled**beta)) * scaled**alpha
+
+
+def locally_weighted_logarithmic_fit(
+    redshift: np.ndarray,
+    value: np.ndarray,
+    evaluation_redshift: np.ndarray,
+    value_error: np.ndarray | None = None,
+    *,
+    neighbor_count: int = 5,
+    degree: int = 2,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Fit local polynomials in ``log(1 + z)`` and logarithmic value.
+
+    A separate weighted polynomial is evaluated at every requested redshift.
+    Tricube distance weights confine each fit to the nearest snapshots.  When
+    supplied, positive measurement errors provide inverse-variance weights in
+    logarithmic value. Non-positive measurements are omitted because the fit
+    is performed in logarithmic space. The local coordinate divides the
+    displacement from each evaluation point by the tricube bandwidth. The
+    returned coefficient columns give the constant, linear, and higher-order
+    terms in the normalized local coordinate, followed by the bandwidths.
+    """
+
+    z = np.asarray(redshift, dtype=np.float64)
+    y = np.asarray(value, dtype=np.float64)
+    target_z = np.asarray(evaluation_redshift, dtype=np.float64)
+    if z.shape != y.shape or z.ndim != 1:
+        raise ValueError("redshift and value must be matching one-dimensional arrays")
+    if target_z.ndim != 1 or np.any(~np.isfinite(target_z)) or np.any(target_z < 0.0):
+        raise ValueError("evaluation_redshift must be finite and non-negative")
+    if degree < 0:
+        raise ValueError("degree must be non-negative")
+    if neighbor_count < degree + 2:
+        raise ValueError("neighbor_count must exceed the polynomial degree by at least one")
+
+    selected = np.isfinite(z) & np.isfinite(y) & (z >= 0.0) & (y > 0.0)
+    logarithmic_error: np.ndarray | None = None
+    if value_error is not None:
+        error = np.asarray(value_error, dtype=np.float64)
+        if error.shape != y.shape:
+            raise ValueError("value_error must match value")
+        selected &= np.isfinite(error) & (error > 0.0)
+        logarithmic_error = error[selected] / y[selected]
+    x = np.log1p(z[selected])
+    logarithmic_value = np.log(y[selected])
+    if x.size < degree + 2:
+        return (
+            np.full(target_z.size, np.nan),
+            np.full((target_z.size, degree + 1), np.nan),
+            np.full(target_z.size, np.nan),
+        )
+
+    retained_neighbor_count = min(neighbor_count, x.size)
+    result = np.full(target_z.size, np.nan)
+    coefficients = np.full((target_z.size, degree + 1), np.nan)
+    bandwidths = np.full(target_z.size, np.nan)
+    for index, target in enumerate(np.log1p(target_z)):
+        distance = np.abs(x - target)
+        neighbor = np.argpartition(distance, retained_neighbor_count - 1)[
+            :retained_neighbor_count
+        ]
+        local_distance = distance[neighbor]
+        bandwidth = float(np.max(local_distance))
+        bandwidths[index] = bandwidth
+        if bandwidth == 0.0:
+            coefficients[index, 0] = float(np.mean(logarithmic_value[neighbor]))
+            coefficients[index, 1:] = 0.0
+            result[index] = float(np.exp(coefficients[index, 0]))
+            continue
+        scaled_distance = np.minimum(local_distance / bandwidth, 1.0)
+        weight = (1.0 - scaled_distance**3) ** 3
+        if logarithmic_error is not None:
+            weight /= logarithmic_error[neighbor] ** 2
+        positive_weight = weight > 0.0
+        if np.count_nonzero(positive_weight) < degree + 1:
+            positive_weight = np.ones(weight.size, dtype=bool)
+            weight = np.ones(weight.size)
+            if logarithmic_error is not None:
+                weight /= logarithmic_error[neighbor] ** 2
+        centered = (x[neighbor][positive_weight] - target) / bandwidth
+        design = np.column_stack(
+            [centered**power for power in range(degree + 1)]
+        )
+        square_root_weight = np.sqrt(weight[positive_weight])
+        coefficient, *_ = np.linalg.lstsq(
+            design * square_root_weight[:, None],
+            logarithmic_value[neighbor][positive_weight] * square_root_weight,
+            rcond=None,
+        )
+        coefficients[index] = coefficient
+        result[index] = float(np.exp(coefficient[0]))
+    return result, coefficients, bandwidths
+
+
+def locally_weighted_logarithmic_trend(
+    redshift: np.ndarray,
+    value: np.ndarray,
+    evaluation_redshift: np.ndarray,
+    value_error: np.ndarray | None = None,
+    *,
+    neighbor_count: int = 5,
+    degree: int = 2,
+) -> np.ndarray:
+    """Evaluate a local polynomial in ``log(1 + z)`` and logarithmic value."""
+
+    result, _, _ = locally_weighted_logarithmic_fit(
+        redshift,
+        value,
+        evaluation_redshift,
+        value_error,
+        neighbor_count=neighbor_count,
+        degree=degree,
+    )
+    return result
 
 
 def fit_redshift_rate(
