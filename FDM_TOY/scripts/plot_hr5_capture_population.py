@@ -61,12 +61,14 @@ def _read_events(path: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.nda
     missing = sorted(set(requested) - set(header))
     if missing:
         raise ValueError(f"The HR5 capture catalog is missing columns: {missing}")
-    data = np.loadtxt(
-        path,
-        delimiter=",",
-        skiprows=1,
-        usecols=tuple(header.index(name) for name in requested),
-        dtype=np.float64,
+    data = np.atleast_2d(
+        np.loadtxt(
+            path,
+            delimiter=",",
+            skiprows=1,
+            usecols=tuple(header.index(name) for name in requested),
+            dtype=np.float64,
+        )
     )
     return data[:, 0].astype(np.int64), data[:, 1], data[:, 2], data[:, 3]
 

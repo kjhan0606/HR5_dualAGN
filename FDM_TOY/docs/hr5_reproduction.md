@@ -78,8 +78,46 @@ python scripts/extract_hr5_capture_catalog.py \
 
 python scripts/reproduce_hr5_original_figures.py --rebuild-cache
 python scripts/validate_hr5_capture_receivers.py
+python scripts/analyze_hr5_dual_agn_redshift.py
 python scripts/analyze_hr5_dual_agn.py
+python scripts/plot_hr5_capture_histories.py
 ```
+
+The capture-history figure workflow is now self-contained in this repository.
+`scripts/plot_hr5_capture_histories.py` writes both
+`hr5_most_massive_capture_tree.pdf` and
+`hr5_massive_dual_agn_trajectories.pdf`, together with
+`hr5_capture_histories_summary.json`. The former is the Figure 9 panel whose
+caption begins “Hierarchy of the histories of 121 sink particles assigned to
+SMBH 11799”. It uses the rebuilt capture catalog and the final-output dual-AGN
+catalog; it does not interpret a disappearing sink as proof of a physical
+SMBH coalescence.
+
+The additional HR5 analysis chain is grouped as follows:
+
+- host and descendant reconstruction: `build_hr5_host_dataset.py`,
+  `build_hr5_capture_host_dataset.py`, `build_hr5_agn_pair_host_dataset.py`,
+  `analyze_hr5_capture_hosts.py`, `analyze_hr5_host_descendants.py`, and
+  `analyze_hr5_matched_pair_hosts.py`;
+- dual-AGN demographics and comparison: `analyze_hr5_dual_agn_hosts.py`,
+  `analyze_hr5_dual_agn_host_demographics.py`,
+  `analyze_hr5_dual_agn_redshift.py`,
+  `analyze_hr5_companion_sensitivity.py`,
+  `plot_hr5_matched_pair_hosts.py`, and `plot_hr5_fable_comparison.py`;
+- synthetic-observation products: `select_hr5_dual_agn_mock_targets.py`,
+  `export_hr5_dual_agn_skirt_inputs.py`, `run_hr5_dual_agn_skirt.py`,
+  `make_hr5_dual_agn_skirt_figure.py`,
+  `make_hr5_dual_agn_jwst_mock.py`, and
+  `make_hr5_dual_agn_jwst_photometric_mock.py`;
+- validation: `report_hr5_capture_host_status.py`,
+  `validate_hr5_fable_outputs.py`, `validate_hr5_host_derived_outputs.py`,
+  `validate_hr5_jwst_photometric_mock.py`, and `validate_hr5_jwst_psf.py`.
+
+The host-analysis scripts use the HR5 support modules
+`fdm_smbh_delay.hr5_galaxies` and `fdm_smbh_delay.hr5_mock_observation`.
+The two native extractors in `tools/` are included for rebuilding the direct
+sink-to-host and galaxy-particle tables from raw HR5 outputs. The raw HR5 and
+MkAGN data remain external inputs and are not copied into this repository.
 
 The full tree can also be rebuilt from consecutive MkAGN snapshots with
 `scripts/build_hr5_binary_capture_history.py`. The local MkAGN directory does
