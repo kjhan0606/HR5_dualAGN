@@ -1,0 +1,1312 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Journal of the Korean Astronomical Society
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass{jkas}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{pgf}
+
+\AddToHook{shipout/foreground}{%
+  \put(0pt,-\paperheight){%
+    \begin{minipage}[b][\paperheight][c]{\paperwidth}
+      \centering
+      \rotatebox{45}{%
+        \pgfsetfillopacity{0.14}\color[gray]{0.45}%
+        \fontsize{72}{72}\selectfont\bfseries DRAFT}
+    \end{minipage}%
+  }%
+}
+
+\def\year{2026}
+\def\month{August}
+\def\volume{00}
+\def\issue{0}
+\def\beginpage{1}
+\setcounter{page}{\beginpage}
+\date{Draft dated 2026 August 13}
+
+\title{Dual AGNs from Supermassive Black Hole Pairs in Horizon Run 5}
+
+\author[1,$\star$]{Juhan Kim}{}
+\author[2]{Jihye Shin}{}
+\author[2]{Jaehyun Lee}{}
+\author[3]{Yonghwi Kim}{}
+
+\affil[1]{Center for Advanced Computation, Korea Institute for Advanced Study,
+85 Hoegiro, Dongdaemun-gu, Seoul 02455, Republic of Korea}
+\affil[2]{Korea Astronomy and Space Science Institute, 776 Daedeok-daero,
+Yuseong-gu, Daejeon 34055, Republic of Korea}
+\affil[3]{Korea Institute of Science and Technology Information,
+245 Daehak-ro, Yuseong-gu, Daejeon 34141, Republic of Korea}
+
+\def\corrauthor{J. Kim, \email{kjhan@kias.re.kr}}
+\def\runningauthor{Kim et al.}
+\def\runningtitle{Dual AGNs from SMBH Pairs in HR5}
+
+\def\keywords{black hole physics, galaxies: active, galaxies: evolution,
+methods: numerical, large-scale structure of the universe}
+
+\def\abstracttext{%
+The Horizon Run 5 hydrodynamic simulation follows 1,688,677 supermassive black
+holes (SMBHs), whose histories contain 576,278 numerical removals of sink
+particles. We use the histories to identify possible binary captures and to
+measure the abundance of close active galactic nuclei (AGNs). For every possible
+binary capture, we assign a surviving SMBH within $0.5\,\mathrm{cMpc}$ and
+require $M_{\rm surv}(i)\geq2M_{\rm rem}(i-1)$. Only 41 of the 576,277
+assignments with finite phase-space quantities satisfy
+$v_{\rm rel}\leq v_{\rm esc}$ at the last output that contains both SMBHs. The
+histories identify neither the actual companion in the binary capture nor any
+subsequent physical coalescence. Across 17 outputs, we select 15,946 pairs of
+active SMBHs with three-dimensional separations from $0.5$ to
+$30\,\mathrm{pkpc}$. The PSB galaxy catalogue directly assigns a host to both
+SMBHs in 15,940 pairs, of which 14,698 occupy distinct galaxies. At $z=2.85$,
+the population of pairs in distinct galaxies has a number density of
+$(2.22\pm0.17)\times10^{-4}\,\mathrm{cMpc^{-3}}$. We match 281 dual-AGN systems
+to single-AGN systems in eight properties that describe the SMBHs and the
+corresponding host galaxies.
+At all three measured redshifts, the bounds on the difference between the
+fractions whose host galaxies share a descendant within $0.5\,\mathrm{Gyr}$
+include zero. A separate comparison that matches only four properties of the
+SMBH pairs retains a positive association between simultaneous activity and a
+later possible binary capture. The contrasting results and the strong
+sensitivity to the assigned companion do not permit us to conclude that
+simultaneous activity accelerates orbital decay.
+}
+
+\begin{document}
+\jkashead
+
+\section{Introduction}\label{sec:introduction}
+
+Near the center of a merger remnant, two supermassive black holes (SMBHs) from separate progenitor galaxies often remain bound as a binary. Dynamical friction from dark matter, stars, and gas initially shrinks the binary orbit \citep{Begelman1980,Mayer2007}. The bound binary then transfers orbital energy and angular momentum to stars and gas in the nuclear region \citep{Quinlan1996}. Gravitational radiation controls the subsequent evolution only at much smaller separations \citep{Peters1964}. The path from galaxy merger to SMBH coalescence therefore crosses several physical regimes.
+
+Cosmological hydrodynamic simulations follow galaxy assembly and SMBH growth
+across representative cosmic volumes. The spatial resolution of the
+simulations remains much larger than the separation at which gravitational
+radiation controls a binary orbit. Sink particles consequently represent
+SMBHs \citep{Tremmel2017,Lee2021}. Once prescribed separation and velocity
+conditions are satisfied, a numerical prescription removes one member of a
+close pair of sink particles. We call the numerical event a binary capture
+and reserve the term coalescence for the physical union of two SMBHs after
+the unresolved parsec and subparsec evolution. The terminology separates a
+capture at the resolution scale from the subsequent physical evolution.
+
+The high-resolution region of Horizon Run 5 (HR5) extends over a gigaparsec
+along the longest dimension and reaches kiloparsec spatial resolution
+\citep{Lee2021}. The region contains a broad population of massive galaxies
+with central SMBHs. The SMBH population samples how the frequency of binary
+capture depends on redshift and mass across the simulated
+interval. Direct identification of the actual partner in each binary capture
+would allow the same population to provide initial conditions for
+calculations of the unresolved orbital evolution.
+
+The evolution histories of sink particles in HR5 list the identifier, mass,
+position, and velocity of each SMBH particle at every output but do not name the partner in a binary
+capture. An SMBH that is present in one output but absent from the next
+therefore requires an association with a surviving SMBH. The previous analysis searches
+among nearby surviving SMBHs and selects a sufficiently massive object as the
+assigned companion. We call the resulting event a possible binary capture
+and refer to the two associated SMBHs as a candidate pair. The histories
+determine the number of numerical removals and bound the time of each event
+between two consecutive outputs.
+The same histories do not establish that the assigned SMBH was the actual
+capture partner.
+
+Dual AGNs provide an electromagnetic probe of SMBH pairs in interacting galaxies \citep{Komossa2003,Koss2012}. Two accreting SMBHs separated by several kiloparsecs constitute a dual AGN candidate before reaching the unresolved nuclear regime. Because simultaneous activity is intermittent, the observed fraction depends on the luminosity threshold, obscuration, projected separation, and the duration of simultaneous accretion \citep{Liu2011,VanWassenhove2012,Capelo2017}. Hubble and JWST imaging from COSMOS-Web identified about 28 bona fide dual systems with projected separations below 15 kpc among 571 moderate-luminosity AGNs selected in X-rays \citep{Li2025}. This fraction constrains simultaneous accretion and residence times at kiloparsec separations but not the probability of eventual SMBH coalescence.
+
+Cosmological simulations connect a dual AGN to the later evolution of the two
+SMBHs by following both objects through consecutive outputs. Romulus25
+contains rapidly evolving pairs, slowly evolving pairs, and pairs that do not
+coalesce \citep{Saeedzadeh2024}. ASTRID predicts that 30--70 percent of
+observationally selected dual AGNs coalesce within approximately 1 Gyr
+although the fraction depends on the selection criteria of the survey
+\citep{Chen2025DualGW}. Other calculations show that a binary capture may
+precede the completion of the host-galaxy merger by several Gyr
+\citep{Buttigieg2025}. A binary capture therefore marks one stage of orbital
+decay rather than the end of the decay. A physical delay calculation requires
+at minimum direct identification of the actual capture partner and the
+phase-space coordinates of the pair.
+
+This paper identifies possible binary captures from the numerical removal of
+sink particles in the HR5 histories, tests the assigned companions in phase
+space, and measures the abundance of dual AGNs in distinct host galaxies. We
+compare matched dual-AGN systems with single-AGN systems. We follow both the
+host galaxies and the SMBHs after the selected epoch. Neither an assigned
+companion nor a possible binary capture establishes physical coalescence.
+Section~\ref{sec:hr5} describes HR5, the black hole prescription, the
+association between SMBHs and galaxies, and the masses used in the population
+analysis.
+Section~\ref{sec:catalogue} explains how the analysis assigns a companion to
+each removed sink particle and tests the candidate pairs in phase space.
+Section~\ref{sec:rates} measures the redshift evolution of the rate of possible
+binary captures and the mass distributions of the candidate pairs.
+Section~\ref{sec:dual_agn} measures the abundance of dual AGNs, follows their
+host galaxies, and compares their later possible binary captures with those of
+single-AGN systems.
+Section~\ref{sec:discussion} discusses the physical interpretation and the
+measurements required for a subsequent coalescence calculation.
+Section~\ref{sec:summary} summarizes the results.
+
+\section{Horizon Run 5}\label{sec:hr5}
+
+\subsection{Simulation Volume and Cosmology}
+
+Horizon Run 5 follows a periodic volume with a side length of
+$1049\,\mathrm{cMpc}$. The high-resolution region spans
+$1049\times119\times127\,\mathrm{cMpc}^{3}$. The present analysis applies the
+established boundary mask to the high-resolution region and adopts an
+effective comoving volume of $1.087\times10^{7}\,\mathrm{cMpc}^{3}$. The
+cosmological parameters are $\Omega_{\rm m}=0.3$, $\Omega_{\Lambda}=0.7$,
+$\Omega_{\rm b}=0.047$, and
+$H_0=68.4\,\mathrm{km\,s^{-1}\,Mpc^{-1}}$ \citep{Lee2021}.
+
+RAMSES evolves the gas with adaptive mesh refinement \citep{Teyssier2002}.
+The finest physical cell size remains approximately $1\,\mathrm{kpc}$ over
+most of the simulated interval. The final output at $z=0.625$ has a finest
+comoving cell size of approximately $2\,\mathrm{ckpc}$. The refinement level
+changes with redshift and local environment, which leaves the numerical
+capture radius dependent on both quantities.
+
+\subsection{Black Hole Formation and Growth}
+
+HR5 introduces sink particles, denoted SMBHs hereafter, with an initial mass
+of $10^{4}\,M_{\odot}$ in dense gas when no existing black hole lies within
+the adopted exclusion radius. Each sink accretes gas at a boosted Bondi,
+Hoyle, and Lyttleton rate capped at the Eddington rate. An unresolved gaseous
+dynamical friction force acts on black hole particles in dense gas
+\citep{Dubois2012,Dubois2013}. Thermal or kinetic feedback from the active
+galactic nucleus depends on the Eddington ratio.
+
+
+\subsection{Host Galaxies and Descendant Links}\label{sec:host_links}
+
+The FoF and physically self-bound (PSB) catalogues identify the galaxy that
+contains each SMBH. For every close active pair, we record whether the two
+SMBHs occupy one PSB galaxy, two PSB galaxies within one FoF halo, or two
+distinct FoF haloes. We also record the stellar and gas masses assigned to
+each PSB galaxy. Direct host assignments are available at all 17 epochs that
+contain an SMBH catalogue.
+
+We follow two distinct PSB galaxies through 129 saved sets of galaxy links.
+The first later output in which both galaxies have the same descendant marks
+the joining of their host systems. The time lies between the preceding and
+current galaxy outputs. We retain these lower and upper limits rather than
+adopting one time. If the galaxies remain distinct through $z=0.625$, the
+measured follow-up ends at the final HR5 output.
+
+For comparison with FABLE, both SMBHs must satisfy
+$M_{\rm BH}\geq10^{6}\,M_\odot$. Each PSB galaxy must also have a stellar mass
+of at least $100\times6.4\times10^{6}h^{-1}\,M_\odot$, or
+$9.43\times10^{8}\,M_\odot$ for the FABLE value $h=0.679$
+\citep{Buttigieg2025}. HR5 measures the total stellar mass assigned to a PSB
+galaxy. FABLE instead measures the stellar mass within twice the stellar
+half-mass radius. We therefore refer to the HR5 selection as a mass analogue
+rather than an identical selection. A second test requires at least 100
+directly counted stellar particles in each HR5 galaxy.
+
+\subsection{Masses of Removed SMBHs and Mass Ratios}
+
+At each saved output, the HR5 histories record the positions and velocities of all SMBHs. When two SMBHs lie within $4\Delta x$ and their relative speed falls below the two-body escape speed \citep{Lee2021}, HR5 replaces the pair with a single SMBH whose mass equals the sum of the two progenitor masses. The code therefore retains one SMBH with the combined mass and numerically removes the other before the next saved output. The saved histories do not identify the companion selected by the simulation. For each numerical removal classified as a possible binary capture, we record the last mass $M_{\rm rem}$ of the removed SMBH and associate it with a surviving SMBH according to the criteria described in Section~\ref{sec:receiver_association}. We order the two masses of the resulting candidate pair as $m_1\geq m_2$ and formulate the mass ratio as
+\begin{equation}
+q=\frac{m_2}{m_1}.
+\label{eq:mass_ratio}
+\end{equation}
+Most removed SMBHs have masses close to the seed mass throughout the sampled redshift interval. At lower redshift, the largest removed SMBHs have higher masses because gas accretion and earlier binary captures increase their masses. The median mass is $1.09\times10^{4}\,M_{\odot}$. The central 68 percent interval extends from $1.01\times10^{4}\,M_{\odot}$ to $2.97\times10^{4}\,M_{\odot}$.
+
+The distribution contains both unequal-mass and near-equal-mass pairs. For events with valid masses for both SMBHs, the median mass ratio is $q=0.103$. The central 68 percent interval spans $1.28\times10^{-3}\leq q\leq0.796$. The broad interval includes seed-mass SMBHs assigned to grown companions as well as pairs with comparable masses. A threshold in $M_{\rm rem}$ alone therefore does not select a population with a uniform mass-ratio distribution. Unlike $M_{\rm rem}$, the mass ratio depends on the assigned companion described in Section~\ref{sec:receiver_association}.
+
+Figure~\ref{fig:capture_population} presents the rate of possible binary
+captures identified from the numerical removal of sink particles together
+with the two-dimensional
+distribution of $M_{\rm rem}$. Section~\ref{sec:rates} measures the normalization
+of the rate. Figure~\ref{fig:capture_mass_ratio} shows how the probability
+density of the mass ratio changes with the threshold in $M_{\rm rem}$. Each curve
+covers the full redshift interval and integrates to unity over the plotted
+range.
+
+\begin{figure*}
+\centering
+\includegraphics[width=\textwidth]{figures/hr5_capture_population.pdf}
+\caption{Possible binary captures identified from the histories of sink
+particles in Horizon Run 5. Panel (a) shows the volume-averaged rate for four
+thresholds in the mass of the removed SMBH as a function of
+$\log_{10}(1+z_{\rm cap})$. Panel (b) gives the
+number of possible binary captures in equal intervals of
+$\log_{10}(1+z_{\rm cap})$ and logarithmic $M_{\rm rem}$. Upper horizontal axes
+show the corresponding redshift. The mass $M_{\rm rem}$ comes directly from
+the last record of each removed SMBH. Each possible binary capture marks a
+resolution-scale event rather than a physical SMBH coalescence.}
+\label{fig:capture_population}
+\end{figure*}
+
+\begin{figure}
+\centering
+\includegraphics[width=\columnwidth]{figures/hr5_capture_mass_ratio.pdf}
+\caption{Probability density of the mass ratio for candidate SMBH pairs
+constructed by associating removed sink particles with assigned companions.
+Each distribution covers the full redshift interval and applies one of four
+thresholds in the mass of the removed SMBH.}
+\label{fig:capture_mass_ratio}
+\end{figure}
+
+\section{Possible Binary Captures from Numerical Removal of Sink Particles}\label{sec:catalogue}
+
+\subsection{Evolution Histories of Sink Particles}
+
+Each saved output records the identifier, mass, position, and velocity of every SMBH particle. We follow 1,688,677 distinct SMBHs across 278 outputs from $z=15.55$ to $z=0.625$. The final output retains 899,562 SMBH particles.
+
+A removed SMBH is a sink particle present in output $i-1$ but absent from output $i$. Its removal time is therefore known only to lie between the two outputs. We use this interval in the time-dependent measurements rather than assigning the event to output $i$. The histories contain 576,278 removal events across 271 intervals. Both candidate-pair members have positive masses in 576,036 events, which we use for mass-dependent measurements.
+
+\subsection{Assignment of a Surviving SMBH}\label{sec:receiver_association}
+
+The assembled histories are unable to contain direct identifier for the companion of a
+removed SMBH. For each SMBH that is present in output $i-1$ but absent from
+output $i$, the analysis searches the SMBHs that remain in output $i$. The
+search begins with
+the nearest surviving SMBH and expands in steps of $0.002\,\mathrm{cMpc}$ up
+to $0.5\,\mathrm{cMpc}$. A candidate companion must satisfy
+\begin{equation}
+M_{\rm surv}(i)\geq 2M_{\rm rem}(i-1).
+\label{eq:surviving_mass_condition}
+\end{equation}
+When several SMBHs satisfy Equation~\ref{eq:surviving_mass_condition}, the
+analysis assigns the most massive SMBH within the current search radius. The
+distance combines the position of the removed SMBH at output $i-1$ with
+the position of the surviving SMBH at output $i$. No velocity enters the
+selection.
+
+The assignment uses two consecutive outputs and identifies a candidate
+companion rather than the SMBH that necessarily satisfied the condition for a
+binary capture during the simulation. We refer to the resulting event as a
+possible binary capture. The term distinguishes the possible event from a
+directly recorded binary capture and from physical SMBH coalescence.
+
+\subsection{Validation in Phase Space}\label{sec:receiver_validation}
+
+We trace the assigned companion back to output $i-1$, which is the last output
+that contains the removed SMBH. At the last common output, the candidate
+pair has a separation $r$ and a relative speed $v_{\rm rel}$. The two-body
+escape speed is
+\begin{equation}
+v_{\rm esc}=\left[\frac{2G(M_{\rm rem}+M_{\rm surv})}{r}\right]^{1/2}.
+\label{eq:escape_speed}
+\end{equation}
+With the relative velocity ($v_{\rm rel}$) and $v_{\rm esc}$ we test whether the assigned
+companion satisfies the criterion on relative speed for a bound pair at the
+last
+common output. The comparison does not reproduce the instantaneous capture
+decision made during the simulation. The separation at the last common output
+has a median of $4.61\,\mathrm{pkpc}$ and a central
+68 percent interval from 2.43 to $12.53\,\mathrm{pkpc}$. The median relative
+speed is $218\,\mathrm{km\,s^{-1}}$.
+
+Only 41 of the 576,277 possible binary captures with finite positions and
+velocities satisfy $v_{\rm rel}\leq v_{\rm esc}$. The fraction is
+$7.11\times10^{-5}$. Every candidate pair satisfies the mass criterion and
+the limit on search distance by construction. The available HR5 SMBH
+catalogues for seven consecutive outputs contain one numerical removal of a
+sink particle.
+Repeating the assignment selects the same surviving SMBH as the existing
+catalogue of possible binary captures. Agreement for the single event tests the assignment only
+over the short interval and does not validate the full population.
+
+\begin{table*}
+\centering
+\caption{Tests applied to the possible binary captures identified from the
+numerical removal of sink particles.}
+\label{tab:receiver_validation}
+\begin{tabular}{lr}
+\hline
+Measurement & Value \\
+\hline
+Numerical removals of sink particles & 576,278 \\
+Pairs with finite positions and velocities & 576,277 \\
+$M_{\rm surv}(i)\geq2M_{\rm rem}(i-1)$ & 100.0 percent \\
+Distance used for assignment $\leq0.5\,\mathrm{cMpc}$ & 100.0 percent \\
+$v_{\rm rel}\leq v_{\rm esc}$ at output $i-1$ & 0.00711 percent \\
+Removed SMBHs assigned to the same survivor in one output & 6.54 percent \\
+Median separation at the last common output & $4.61\,\mathrm{pkpc}$ \\
+Median distance used to assign a companion & $0.0542\,\mathrm{cMpc}$ \\
+\hline
+\end{tabular}
+\end{table*}
+
+\begin{figure*}
+\centering
+\includegraphics[width=0.92\textwidth]{figures/hr5_receiver_validation.pdf}
+\caption{Tests in phase space for the possible binary captures identified from
+the numerical removal of sink particles. Panel (a) shows the distribution of
+separations at the last
+output in which both SMBHs remain. Panel (b) compares the relative speed with
+the two-body escape speed at the same output. Panel (c) shows the distance
+between the removed SMBH at the last resolved output and the assigned
+companion at the following output. Panel (d) gives the number of removed SMBHs
+assigned to the same surviving SMBH in one output.}
+\label{fig:receiver_validation}
+\end{figure*}
+
+\section{Possible Binary Captures in Horizon Run 5}\label{sec:rates}
+
+\subsection{Redshift Evolution of SMBH Seeds and Possible Binary Captures}
+
+HR5 introduces every SMBH as a sink particle with an initial mass of
+$10^{4}\,M_{\odot}$. An SMBH that remains resolved may subsequently gain mass
+by accreting gas or when HR5 numerically captures another less-massive sink particle and
+adds the captured mass to the surviving particle. Between saved outputs
+$i-1$ and $i$, we measure the rate at
+which HR5 introduces new seeds per unit comoving volume as
+\begin{equation}
+\dot n_{{\rm seed},i}=\frac{N_{{\rm seed},i}}
+{V_{\rm HR5}\Delta t_i}.
+\label{eq:seed_birth_rate}
+\end{equation}
+The quantity $N_{{\rm seed},i}$ denotes the number of seeds introduced during
+the interval. The effective volume is $V_{\rm HR5}$ and $\Delta t_i$ is the
+elapsed time in the source frame. The mean rate within redshift bins reaches
+$1.81\times10^{-10}\,\mathrm{cMpc^{-3}\,yr^{-1}}$ at $z=4.03$ as shown in
+Figure~\ref{fig:seed_birth}. After the maximum, HR5 introduces fewer seeds per
+unit comoving volume and source-frame time while the existing SMBH population
+continues to gain mass.
+
+\begin{figure}
+\centering
+\includegraphics[width=\columnwidth]{figures/hr5_fig01_seed_birth_rate.pdf}
+\caption{Comoving rate at which HR5 introduces SMBH seeds between consecutive
+saved outputs. Horizontal bars mark the redshift intervals. Vertical bars show
+the dispersion among the rates measured from individual pairs of saved
+outputs within each interval.}
+\label{fig:seed_birth}
+\end{figure}
+
+Each possible binary capture lies between the same pair of saved outputs used
+for the seed rate. Let $N_{{\rm cap},i}$ denote the number identified between
+outputs $i-1$ and $i$. We formulate the volume-averaged rate as
+\begin{equation}
+\mathcal{R}_{{\rm cap},i}=\frac{N_{{\rm cap},i}}
+{V_{\rm HR5}\Delta t_i}.
+\label{eq:capture_rate}
+\end{equation}
+The calculation retains the full interval between the last output that
+contains the removed SMBH and the following output as the allowed time of each
+event. The rate measures possible binary captures identified from numerical
+removal of sink particles and does not measure physical SMBH coalescence. For
+$M_{\rm rem}\geq10^{4}\,M_{\odot}$, Figure~\ref{fig:capture_population} shows a
+maximum rate of
+$1.63\times10^{-2}\,\mathrm{cMpc^{-3}\,Gyr^{-1}}$ at $z=2.92$. The selection
+contains 576,278 possible binary captures over the full redshift interval.
+
+The redshift of the maximum decreases as the threshold in the mass of the
+removed SMBH increases. The rate reaches a maximum at $z=2.56$ for
+$M_{\rm rem}\geq10^{5}\,M_{\odot}$ and at $z\simeq1.09$ for both the
+$10^{6}\,M_{\odot}$ and $10^{7}\,M_{\odot}$ selections. HR5 introduces new SMBH
+seeds most rapidly before the rate of possible binary captures reaches the
+maximum. The later maxima for events with more massive removed SMBHs are
+consistent with the hierarchical growth of black holes.
+
+\subsection{Growth of the SMBH Population}
+
+The SMBH population in HR5 includes newly introduced seeds and SMBHs that have
+gained mass through gas accretion or numerical capture of another sink
+particle. We measure the abundance per logarithmic interval in mass and
+formulate the mass function as
+\begin{equation}
+\Phi_{\rm BH}(M,z)=\frac{dN_{\rm BH}}
+{V_{\rm HR5}\,d\log_{10}M_{\rm BH}}.
+\label{eq:black_hole_mass_function}
+\end{equation}
+Figure~\ref{fig:mass_functions} shows a prominent population near the seed mass
+of $10^{4}\,M_{\odot}$. As redshift decreases, the high-mass tail extends and
+reaches approximately $10^{10}\,M_{\odot}$ by $z=0.625$. The mass function
+records both sources of growth and does not separate gas accretion from
+numerical capture.
+
+\begin{figure}
+\centering
+\includegraphics[width=\columnwidth]{figures/hr5_fig03_mass_functions.pdf}
+\caption{Mass functions of the HR5 SMBHs measured at six representative
+redshifts. Vertical bars give the standard deviation from 100 bootstrap
+samples and horizontal bars give the width of each logarithmic mass interval.}
+\label{fig:mass_functions}
+\end{figure}
+
+Individual SMBHs follow a broad range of mass histories. We select the SMBHs by
+mass at $z=3$ and retain a fixed two percent sample for
+Figure~\ref{fig:mass_growth}. The median value of
+$M_{\rm BH}(z=0.625)/M_{\rm BH}(z=3)$ is 1.01 for
+$10^{4}\,M_{\odot}\leq M_{\rm BH}<10^{5}\,M_{\odot}$, 15.98 for $10^{5}\,M_{\odot}\leq M_{\rm BH}<10^{6}\,M_{\odot}$, and 4.81 for
+$10^{6}\,M_{\odot}\leq M_{\rm BH}<10^{7}\,M_{\odot}$.
+The three samples contain SMBHs at different stages of growth at $z=3$.
+Consequently, the ratios of final to initial mass do not rank intrinsic
+accretion efficiencies.
+
+\begin{figure}
+\centering
+\includegraphics[width=\columnwidth]{figures/hr5_fig04_mass_growth.pdf}
+\caption{Mass histories of the SMBHs normalized by the mass at $z=3$ for three
+samples selected by mass. Symbols mark the median. Filled regions enclose the
+central 68 percent interval and vertical lines enclose the central 95 percent
+interval.}
+\label{fig:mass_growth}
+\end{figure}
+
+For a sink particle that gains mass between two consecutive saved outputs, we
+define the positive fractional growth rate as
+\begin{equation}
+g_i=\frac{M_{{\rm BH},i+1}/M_{{\rm BH},i}-1}{\Delta t_i}.
+\label{eq:fractional_growth_rate}
+\end{equation}
+The saved histories record the total change in mass and do not separate gas
+accretion from the mass added during numerical capture of another sink
+particle. The rate $g_i$ therefore includes both contributions.
+Figure~\ref{fig:growth_rate} shows median
+rates near $4.5\times10^{-9}\,\mathrm{yr^{-1}}$ at $z\simeq4.15$ for the three
+mass intervals above $10^{5}\,M_{\odot}$. By $z\simeq1.05$, the corresponding
+medians fall below $2.2\times10^{-11}\,\mathrm{yr^{-1}}$. The declining rates
+and broad percentile ranges show a transition from rapid growth at early epochs
+to heterogeneous growth at later epochs.
+
+\begin{figure}
+\centering
+\includegraphics[width=\columnwidth]{figures/hr5_fig05_growth_rate.pdf}
+\caption{Positive fractional rate of SMBH mass growth measured between
+consecutive saved outputs for four mass intervals. Curves trace the median and
+filled regions enclose the central 68 percent interval.}
+\label{fig:growth_rate}
+\end{figure}
+
+\subsection{Accumulated Mass of Removed SMBHs}
+
+The assignment in Section~\ref{sec:receiver_association} links every removed
+SMBH to a surviving companion. For an SMBH $k$ that remains at redshift $z$,
+we collect all removed SMBHs assigned to $k$ at earlier epochs and compare
+the last measured masses of the removed SMBHs with the current mass of $k$.
+The resulting ratio is
+\begin{equation}
+f_{{\rm cap},k}(z)=\frac{1}{M_{{\rm BH},k}(z)}
+\sum_{j\,\in\,{\cal C}_k(z)}m_{2,j},
+\label{eq:captured_mass_fraction}
+\end{equation}
+where ${\cal C}_k(z)$ contains the removed SMBHs assigned to $k$ before the
+epoch at redshift $z$. The quantity $m_{2,j}$ is the last measured mass of
+removed SMBH $j$.
+
+The ratio $f_{{\rm cap},k}$ is derived from catalogue assignments. The saved
+histories do not establish that SMBH $k$ captured every assigned object and
+the numerator does not measure the increase in the mass of $k$ across an
+event. The ratio also contains no prescription for orbital decay below the
+resolution scale. The quantity therefore compares the present SMBH mass with
+the accumulated masses of the assigned, removed SMBHs rather than measuring a
+mass fraction gained through verified physical captures.
+
+The ratio depends strongly on the mass of the surviving SMBH. At $z=0.625$,
+the mean value in Figure~\ref{fig:merger_fraction} rises from 0.014 in the mass
+interval centered on $10^{6.25}\,M_{\odot}$ to 0.238 near
+$10^{9.25}\,M_{\odot}$. The broad dispersion at fixed mass reflects the
+different histories of possible binary captures among SMBHs that reach similar
+final masses. The accumulated masses of removed SMBHs constitute a small
+fraction of the mass of most low-mass surviving SMBHs but a substantial
+fraction for the most massive SMBHs.
+
+\begin{figure}
+\centering
+\includegraphics[width=\columnwidth]{figures/hr5_fig02_merger_mass_fraction.pdf}
+\caption{Ratio of the accumulated masses of removed SMBHs to the mass of the
+assigned surviving SMBH at four redshifts. The masses come from the histories
+of sink particles. Vertical bars show one standard deviation within each mass
+interval.}
+\label{fig:merger_fraction}
+\end{figure}
+
+SMBH 11799 provides an example of the assignments that contribute to
+$f_{{\rm cap},k}$. The particle is the most massive SMBH in the final HR5
+output and has $M_{\rm BH}=5.39\times10^{9}\,M_\odot$ at $z=0.625$. The
+assignment hierarchy contains 121 sink particles. Twenty-eight removed SMBHs
+are assigned directly to SMBH 11799. The additional branches increase the
+total to 120 assigned events across four levels. The output intervals that
+contain the events span $z=5.99$ to $z=0.631$. Thirty-three events have
+$q\geq0.1$.
+
+Figure~\ref{fig:most_massive_capture_tree} follows the resolved history of
+each sink particle in the hierarchy. Dashed curves join the final record of a
+removed SMBH to the assigned survivor in the next saved output. The horizontal
+coordinate only separates branches and has no spatial meaning. The saved
+histories do not identify the companions selected by HR5. The figure therefore
+presents catalogue assignments rather than a verified sequence of binary
+captures and does not establish physical coalescence.
+
+\begin{figure*}
+\centering
+\includegraphics[width=\textwidth]{figures/hr5_most_massive_capture_tree.pdf}
+\caption{Hierarchy of the histories of 121 sink particles assigned to SMBH
+11799, which is the most massive SMBH in the final HR5 output. Solid curves follow
+the resolved histories from $z=7$ to $z=0.625$. The orange curve marks SMBH
+11799. Dashed curves connect the last saved output of each removed SMBH with
+the assigned surviving SMBH in the following saved output. Blue curves mark
+events with $q\geq0.1$ and gray curves mark events with smaller mass ratios.
+Circles mark formation after $z=7$, the final saved output before a possible
+capture, and the surviving SMBH in the output after an assigned capture.
+Circle area increases linearly with $\log_{10}M_{\rm BH}$ while the interior
+color follows the same mass scale. The scale at right samples mass in intervals
+of 0.5 dex. Horizontal positions separate branches and do not represent spatial
+coordinates.}
+\label{fig:most_massive_capture_tree}
+\end{figure*}
+
+\section{Active Supermassive Black Hole Pairs}\label{sec:dual_agn}
+
+Two accreting SMBHs at kiloparsec separations may represent an early stage of
+orbital decay before the pair reaches the unresolved nuclear region.
+Observations select such pairs through projected separation, line-of-sight
+velocity, luminosity in a specified band, and the morphology of the host
+galaxies. The inferred abundance depends on the luminosity limit, spatial
+resolution, obscuration, selection of host galaxies, and denominator used for
+the pair fraction \citep{Liu2011,Koss2012,VanWassenhove2012,Capelo2017}. Even
+under common selection criteria, cosmological simulations predict abundances
+that differ by as much as two orders of magnitude
+\citep{PuertoSanchez2025}.
+
+\subsection{Selection and Cosmic Abundance}
+
+We examine SMBH pairs in all 17 available catalogues from $z=13.613$ to
+$z=0.625$. An SMBH is active when its bolometric luminosity satisfies
+$L_{\rm bol}\geq10^{43}\,\mathrm{erg\,s^{-1}}$. We first select two active
+SMBHs with a three-dimensional physical separation from $0.5$ to
+$30\,\mathrm{pkpc}$. We call this population spatially selected active SMBH
+pairs. A host-confirmed dual AGN additionally requires the two SMBHs to occupy
+distinct PSB galaxies. The single-AGN comparison sample contains one active
+and one inactive SMBH in two distinct PSB galaxies.
+
+The spatial selection gives 15,946 active pairs across the 17 catalogues.
+Direct PSB assignments are available for both SMBHs in 15,940 pairs. Among
+the classifiable systems, 1,242 occupy one PSB galaxy while 14,698 occupy two
+distinct PSB galaxies. The distinction matters most at low redshift. The
+fraction in distinct hosts is 0.929 at $z=3.394$, 0.951 at $z=2.848$, 0.777 at
+$z=1.499$, and 0.487 at $z=0.625$.
+
+None of the seven outputs from $z=13.613$ to $z=9.267$ contains an SMBH above
+the fiducial luminosity limit. The first nonzero spatial sample at $z=8.666$
+contains 204 active SMBHs and three pairs. At $z=3.394$, 118,913 active SMBHs
+form 6,989 spatially selected pairs. Both SMBHs have a PSB assignment in 6,985
+systems, of which 6,489 occupy distinct PSB galaxies. Their number density is
+$(5.97\pm0.42)\times10^{-4}\,\mathrm{cMpc^{-3}}$. The distinct-host density
+decreases to $(2.22\pm0.17)\times10^{-4}\,\mathrm{cMpc^{-3}}$ at $z=2.848$
+and $(1.75\pm0.48)\times10^{-6}\,\mathrm{cMpc^{-3}}$ at $z=0.625$.
+Uncertainties come from spatial jackknife estimates across eight equal regions
+along the long axis of the high-resolution volume. At $z=2.848$, the HR5
+measurement lies within the range from $10^{-7}$ to
+$10^{-3}\,\mathrm{cMpc^{-3}}$ reported across nine cosmological simulations
+under a common luminosity limit \citep{PuertoSanchez2025}.
+
+We represent the redshift evolution over the measured interval with a modified
+Schechter-like function \citep{Schechter1976}. For each population $X$, we
+define
+\begin{equation}
+ x_X(z)=\frac{z}{z_{*,X}},
+\end{equation}
+and fit the number density with
+\begin{equation}
+ n_X(z)=\phi_{*,X}x_X^{\alpha_X}
+ \exp\left(-x_X^{\beta_X}\right),
+ \label{eq:modified_schechter_density}
+\end{equation}
+where $X$ denotes active SMBHs, spatially selected active SMBH pairs, or
+host-confirmed dual AGNs. The normalization $\phi_{*,X}$ has units of
+$\mathrm{cMpc^{-3}}$. The parameter $z_{*,X}$ sets the turnover scale,
+$\alpha_X$ sets the power-law rise at low redshift, and $\beta_X$ sets the
+decline at high redshift. We fit $\ln n_X$ with equal weight for every output
+that contains at least three pairs. Table~\ref{tab:modified_schechter_fit}
+gives the fitted parameters. The root-mean-square residuals are 0.197 dex for
+active SMBHs, 0.274 dex for spatially selected pairs, and 0.281 dex for dual
+AGNs in distinct PSB galaxies. The functions provide compact interpolations
+over $0.625\leq z\leq8.666$. They neither define a physical law for the
+evolution nor support extrapolation beyond the measured interval.
+
+Published dual fractions use several definitions for the numerator. When every
+pair enters the numerator once, $N_{\rm pair}/N_{\rm AGN}$ reaches 0.0325 at
+$z=2.848$. At the same redshift, the fraction of active SMBHs with at least one
+active companion reaches 0.0611. Restricting the numerator to active SMBHs in
+systems with exactly two active members lowers the fraction to 0.0561 because
+390 active SMBHs belong to systems with at least three members. The ratio
+$N_{\rm pair}/N_{\rm AGN}$ decreases to 0.0124 at $z=1.499$ and 0.00477 at
+$z=0.625$. Figure~\ref{fig:dual_demographics} shows that the definition of the
+numerator changes the measured abundance by nearly a factor of two.
+
+The luminosity and mass limits also change the selected population. Raising the
+bolometric limit to $10^{44}\,\mathrm{erg\,s^{-1}}$ lowers
+$N_{\rm pair}/N_{\rm AGN}$ to 0.0188, 0.00951, and 0.00457 at the three
+redshifts. A hard-X-ray selection with
+$L_{2-10\,{\rm keV}}\geq10^{42}\,\mathrm{erg\,s^{-1}}$ gives 0.0305, 0.0116,
+and 0.00492. A lower limit on SMBH mass has a stronger effect at high redshift.
+At $z=2.848$, the ratio decreases from 0.0325 for the seed-inclusive sample to
+0.0184 for $M_{\rm BH}\geq10^{6}\,M_\odot$ and 0.00808 for
+$M_{\rm BH}\geq10^{7}\,M_\odot$.
+
+The fiducial HR5 interval of $0.5\leq r_{\rm 3D}/\mathrm{pkpc}<30$ matches the
+three-dimensional separation interval adopted for ASTRID. Both studies also
+require $L_{\rm bol}\geq10^{43}\,\mathrm{erg\,s^{-1}}$ for both SMBHs. ASTRID
+additionally requires $M_{\rm BH}>10^{7}\,M_\odot$ for each member
+\citep{Chen2023}. Applying the same mass limit to HR5 gives the ratio 0.00808
+quoted above. The fiducial HR5 sample includes SMBH seeds and does not support a
+direct comparison with ASTRID.
+
+The comparison by \citet{PuertoSanchez2025} also adopts an outer separation of
+$30\,\mathrm{pkpc}$ and the same bolometric threshold. Its dual AGNs occupy
+distinct galaxies, and only the most massive SMBH in each galaxy enters the
+sample. The comparison also imposes lower limits on stellar mass that begin at
+$10^{9}\,M_\odot$. HR5 identifies distinct PSB galaxies directly. The host
+mass in HR5 includes all stellar particles assigned to a PSB galaxy, however,
+and does not reproduce the aperture used in every comparison simulation.
+Figure~\ref{fig:host_demographics} therefore shows the effect of the host
+definition and two mass-resolution selections without treating them as
+identical observational samples.
+
+\begin{table*}
+\centering
+\caption{Redshift evolution of active SMBH pairs selected by
+three-dimensional separation. The table includes pairs in one PSB galaxy and
+pairs in two distinct PSB galaxies. Uncertainties come from spatial jackknife
+estimates across eight regions. Outputs with no active SMBH above the
+fiducial luminosity limit are omitted.}
+\label{tab:active_pair_abundance}
+\begin{tabular}{rrrrrr}
+\hline
+$z$ & $N_{\rm AGN}$ & $n_{\rm AGN}\,[\mathrm{cMpc^{-3}}]$ & $N_{\rm pair}$ &
+$n_{\rm pair}\,[\mathrm{cMpc^{-3}}]$ & $N_{\rm pair}/N_{\rm AGN}$ \\
+\hline
+8.666 & 204 & $(1.877\pm0.168)\times10^{-5}$ & 3 & $(2.760\pm1.347)\times10^{-7}$ & $0.01471\pm0.00673$ \\
+7.166 & 10,654 & $(9.801\pm0.793)\times10^{-4}$ & 504 & $(4.637\pm0.605)\times10^{-5}$ & $0.04731\pm0.00366$ \\
+5.989 & 19,217 & $(1.768\pm0.140)\times10^{-3}$ & 866 & $(7.967\pm0.930)\times10^{-5}$ & $0.04506\pm0.00234$ \\
+4.946 & 25,844 & $(2.378\pm0.188)\times10^{-3}$ & 1,027 & $(9.448\pm0.929)\times10^{-5}$ & $0.03974\pm0.00142$ \\
+4.074 & 29,258 & $(2.692\pm0.209)\times10^{-3}$ & 1,106 & $(1.017\pm0.100)\times10^{-4}$ & $0.03780\pm0.00185$ \\
+3.394 & 118,913 & $(1.094\pm0.080)\times10^{-2}$ & 6,989 & $(6.430\pm0.448)\times10^{-4}$ & $0.05877\pm0.00117$ \\
+2.859 & 78,137 & $(7.188\pm0.468)\times10^{-3}$ & 2,516 & $(2.315\pm0.167)\times10^{-4}$ & $0.03220\pm0.00065$ \\
+2.848 & 77,805 & $(7.158\pm0.462)\times10^{-3}$ & 2,532 & $(2.329\pm0.174)\times10^{-4}$ & $0.03254\pm0.00075$ \\
+1.499 & 29,446 & $(2.709\pm0.167)\times10^{-3}$ & 364 & $(3.349\pm0.387)\times10^{-5}$ & $0.01236\pm0.00096$ \\
+0.625 & 8,179 & $(7.524\pm0.274)\times10^{-4}$ & 39 & $(3.588\pm0.581)\times10^{-6}$ & $0.00477\pm0.00066$ \\
+\hline
+\end{tabular}
+\end{table*}
+
+\begin{table*}
+\centering
+\caption{Parameters of the modified Schechter-like fits to the number
+densities of active SMBHs, spatially selected active SMBH pairs, and dual AGNs
+in distinct PSB galaxies. The fiducial selection
+requires $L_{\rm bol}\geq10^{43}\,\mathrm{erg\,s^{-1}}$. The fits follow
+Equation~\ref{eq:modified_schechter_density} and use ten outputs from
+$z=0.625$ to $z=8.666$. Residuals are measured in $\log_{10}n_X$.}
+\label{tab:modified_schechter_fit}
+\small
+\begin{tabular}{lrrrrrr}
+\hline
+Population & $\phi_*\,[\mathrm{cMpc^{-3}}]$ & $z_*$ & $\alpha$ & $\beta$ &
+RMS [dex] & Maximum residual [dex] \\
+\hline
+Active SMBHs & $1.375\times10^{-2}$ & 4.557 & 1.412 & 3.083 & 0.197 & 0.332 \\
+Spatially selected active pairs & $7.045\times10^{-4}$ & 4.371 & 2.672 & 3.268 & 0.274 & 0.444 \\
+Dual AGNs in distinct PSB galaxies & $6.689\times10^{-4}$ & 3.787 & 3.263 & 2.796 & 0.281 & 0.467 \\
+\hline
+\end{tabular}
+\end{table*}
+
+\begin{figure*}
+\centering
+\includegraphics[width=\textwidth]{figures/hr5_dual_agn_demographics.pdf}
+\caption{Abundance of spatially selected active SMBH pairs and single-AGN pairs
+in HR5. Panel (a) shows the number density of active SMBH pairs in all 17 available
+outputs for two bolometric limits and one hard-X-ray limit. Inverted triangles
+mark 95 percent Poisson upper limits for outputs with no candidate pair. The
+curves show modified Schechter-like fits to each number density and remain
+within the measured redshift interval. Panel (b) compares
+$N_{\rm pair}/N_{\rm AGN}$ with the fraction of active SMBHs in all pairs and
+with the fraction in systems that contain exactly two members. Curves in panel
+(b) are locally weighted quadratic interpolations in $\log(1+z)$. Panel (c)
+shows how $N_{\rm pair}/N_{\rm AGN}$ varies with the minimum SMBH mass. Panel
+(d) compares the three-dimensional separations of the dual AGN candidates and
+the single-AGN pairs with $M_{\rm BH}\geq10^{6}\,M_\odot$. Panels (a) and (c)
+show uncertainties from spatial jackknife estimates across eight regions.
+Panel (b) shows the same jackknife uncertainties for
+$N_{\rm pair}/N_{\rm AGN}$ and count uncertainties for the other two
+fractions.}
+\label{fig:dual_demographics}
+\end{figure*}
+
+Figure~\ref{fig:host_demographics} separates the spatial sample according to
+the directly identified PSB galaxies. The distinction changes the abundance
+only modestly near its maximum. It becomes substantial by $z=0.625$, when
+about half of the classifiable close active pairs already occupy one PSB
+galaxy. The result remains similar after the FABLE mass analogue or a
+requirement of 100 directly counted stellar particles in each host.
+
+\begin{figure*}
+\centering
+\includegraphics[width=\textwidth]{figures/hr5_dual_agn_host_demographics.pdf}
+\caption{Host-galaxy demographics of active SMBH pairs in HR5. Panel (a)
+compares all pairs selected by luminosity and three-dimensional separation
+with the subset in two distinct PSB galaxies. Curves show the modified
+Schechter-like fits within the measured interval. Panel (b) gives the fraction
+of classifiable pairs in distinct PSB galaxies for the fiducial selection, the
+FABLE mass analogue, and the requirement of at least 100 stellar particles in
+each host. Vertical intervals show spatial jackknife uncertainties from eight
+regions.}
+\label{fig:host_demographics}
+\end{figure*}
+
+\subsection{Projection, Nuclear Activity, and Obscuration}
+
+Every dual AGN candidate has a three-dimensional separation and relative
+velocity. We project both vectors along 128 nearly uniform viewing directions
+and add the Hubble velocity across the separation to the line-of-sight velocity.
+A projected pair satisfies the observational selection when
+$0.5\leq r_{\rm p}/\mathrm{pkpc}\leq30$. After averaging over viewing
+directions, limits on line-of-sight velocity of 300 and
+$600\,\mathrm{km\,s^{-1}}$ retain 88.8 and 99.0 percent of the pairs at
+$z=2.848$. The same limits retain 86.9 and 98.6 percent at $z=1.499$.
+
+The calculation begins with known three-dimensional pairs and measures the
+fraction retained after projection. Unrelated foreground or background SMBHs
+that fall within the same observational cylinder do not enter the estimate.
+
+The observational intervals differ from the fiducial HR5 selection. The SDSS
+sample of \citet{Liu2011} uses
+\begin{equation}
+5\leq \frac{ r_{\rm p} } { h_{70}^{-1}\,\mathrm{kpc}}<100,
+\end{equation}
+with $|\Delta v|<600\,\mathrm{km\,s^{-1}}$. The COSMOS-Web search instead uses
+$r_{\rm p}<15\,\mathrm{kpc}$ \citep{Li2025}. The fiducial HR5 population uses
+the true three-dimensional distance and matches neither observational interval.
+The projection calculation measures only the fraction of known HR5 pairs that
+satisfy the stated limits over different viewing directions.
+
+We require $M_{\rm BH}\geq10^{6}\,M_\odot$ for both members when comparing dual
+AGN candidates with single-AGN pairs. Without the mass limit, inactive
+companions near the seed mass dominate the single-AGN sample. At $z=2.848$, the
+mass limit leaves 387 dual AGN candidates and 574 single-AGN pairs with median
+SMBH mass ratios of 0.393 and 0.351. At $z=1.499$, the 295 dual AGN candidates
+have a median mass ratio of 0.449 while the 1,336 single-AGN pairs have a median
+mass ratio of 0.290. The larger mass ratios among dual AGN candidates agree
+with the tendency in ASTRID for simultaneous activity to occur more often in
+pairs with comparable SMBH masses \citep{Chen2023}.
+
+Neutral-hydrogen columns along six cardinal directions are available at
+$z=2.848$ and $z=0.625$. For the mass-limited population at $z=2.848$,
+90.6 percent of the sightlines toward active members of dual AGN candidates
+have $N_{\rm H}\geq10^{23}\,\mathrm{cm^{-2}}$. The corresponding fraction for
+single-AGN pairs reaches 89.9 percent. At
+$N_{\rm H}\geq10^{24}\,\mathrm{cm^{-2}}$, the fractions reach 34.5 and
+38.5 percent. Many of the sampled sightlines therefore pass through substantial
+columns of neutral hydrogen. The column densities do not, however, determine
+an observed dual fraction because attenuation also depends on the intrinsic
+spectrum, redshift, and detector response.
+
+At $z=0.625$, HR5 contains 8,179 SMBHs with
+$L_{\rm bol}\geq10^{43}\,\mathrm{erg\,s^{-1}}$. For every active SMBH, we
+calculate $L_{\rm Edd}=1.26\times10^{38}(M_{\rm BH}/M_\odot)\,
+\mathrm{erg\,s^{-1}}$. Figure~\ref{fig:eddington_luminosity} compares the
+bolometric luminosity with the Eddington luminosity. The Eddington ratios have a
+median of 0.0410 and a central 68 percent interval from 0.0158 to 0.271. About
+28.8 percent of the AGNs have $L_{\rm bol}/L_{\rm Edd}\geq0.1$ while the largest
+ratio reaches 0.991.
+
+\begin{figure}
+\centering
+\includegraphics[width=\columnwidth]{figures/hr5_eddington_luminosity_z0p625.pdf}
+\caption{Bolometric luminosity compared with the Eddington luminosity for 8,179
+AGNs in HR5 at $z=0.625$. Hexagonal cells give the number of AGNs. Diagonal
+lines mark Eddington ratios of 1, 0.1, and 0.01. Every AGN in the sample
+satisfies $L_{\rm bol}\geq10^{43}\,\mathrm{erg\,s^{-1}}$.}
+\label{fig:eddington_luminosity}
+\end{figure}
+
+Figure~\ref{fig:jwst_dual_agn_mock} shows a mock near-infrared view of six dual
+AGN candidates at $z=0.625$. The six systems come from an SMBH catalogue
+cross-matched with the FoF and PSB galaxy catalogues. Each pair lies in two
+distinct PSB galaxies within one FoF halo and contains exactly two SMBHs. Every
+host contains at least 100 star particles. We select the six systems at
+approximately equal quantiles of three-dimensional separation without imposing
+a criterion on image morphology. The selected separations span
+$8.49\leq r_{\rm 3D}/\mathrm{pkpc}\leq29.95$.
+
+SKIRT 9 propagates radiation through the three-dimensional distributions of
+stellar particles and AMR cells that contain dust \citep{Camps2020}. Each star
+particle receives an FSPS spectrum for a simple stellar population with the
+appropriate age, initial mass, and metallicity \citep{Conroy2009}. We retain
+dust in gas cells with $T/\mu\leq10^6\,\mathrm{K}$ and assign 0.4 times the
+metal mass of each retained cell to dust. The optical properties follow the
+Milky-Way mixture of \citet{Weingartner2001}. The radiative transfer includes
+absorption and multiple scattering but excludes thermal emission from dust.
+Each AGN has a quasar spectrum normalized to the bolometric luminosity recorded
+in HR5. The biconical emission from both nuclei points along the line of sight
+with a half-opening angle of 30 degrees. Conservation of bolometric luminosity
+raises the intensity along the cone axis by a factor of 7.46 relative to
+isotropic emission. The adopted orientation represents a view along the
+emission cones and does not predict the distribution over random inclinations.
+
+Each system uses $10^7$ photon packets. We integrate the emergent light over
+the observer-frame NIRCam F200W response and convolve the image with the
+point-spread function for F200W sampled at the detector pixel scale. All six panels use the same
+base-10 logarithmic scale. Before the logarithmic display, the peaks at the AGN
+positions in the linear surface-brightness maps exceed the brightest pixels
+outside the nuclear apertures by factors from 3.52 to 117.
+
+\begin{figure*}
+\centering
+\includegraphics[width=\textwidth]{figures/hr5_dual_agn_jwst_f200w_skirt_z0p625.pdf}
+\caption{Mock JWST/NIRCam F200W images of six HR5 dual AGN candidates at
+$z=0.625$. SKIRT propagates radiation from the stellar particles and two
+active nuclei through the three-dimensional distribution of dust. Both nuclei
+have observer-aligned biconical emission with a half-opening angle of 30
+degrees. The images adopt a common base-10 logarithmic scale for the
+PSF-convolved surface brightness. Arrows lie perpendicular to the projected
+line between the two nuclei and point toward the AGN positions. Each arrowhead
+stops 25 detector pixels before the corresponding position. Labels at lower
+left give the two bolometric luminosities in $\mathrm{erg\,s^{-1}}$. Numbers at
+the arrow tails identify the corresponding luminosities. Labels at upper right
+give the three-dimensional separation. Each panel includes a
+$1\,\mathrm{arcsec}$ scale bar, which corresponds to $6.97\,\mathrm{pkpc}$ in
+the HR5 cosmology at $z=0.625$.}
+\label{fig:jwst_dual_agn_mock}
+\end{figure*}
+
+\subsection{Evolution of Host Galaxies after Dual Activity}\label{sec:host_evolution}
+
+We next test whether simultaneous SMBH activity is associated with faster
+joining of the two host galaxies. Both SMBHs must satisfy
+$M_{\rm BH}\geq10^{6}\,M_\odot$, and the pair must occupy two distinct PSB
+galaxies at the selected epoch. We apply the FABLE mass analogue described in
+Section~\ref{sec:host_links} before matching the samples.
+
+We match each dual-AGN system to one single-AGN system at the same redshift.
+The propensity score uses the primary SMBH mass, SMBH mass ratio, separation,
+relative speed, two host stellar masses, and two host gas-to-stellar mass
+ratios. A caliper of 0.2 standard deviations in the score rejects poor matches.
+We retain an output only when the absolute standardized mean difference is
+below 0.2 for every measured quantity after matching. Closely spaced outputs
+separated by less than $0.05\,\mathrm{Gyr}$ are not counted twice.
+
+The final sample contains 281 matched systems at three redshifts. We follow
+both PSB galaxies and ask whether they have the same descendant within
+$0.5\,\mathrm{Gyr}$. The spacing between saved galaxy outputs gives lower and
+upper fractions for each sample. Table~\ref{tab:matched_hosts} and
+Figure~\ref{fig:matched_hosts} show the result. At every redshift, the bounds
+on the difference between the dual-AGN and single-AGN fractions include zero.
+The central 68 percent ranges from 2,000 resamplings lead to the same
+conclusion. Within the measured properties and time interval, HR5 provides no
+evidence that simultaneous activity changes the probability that two close
+host galaxies acquire a common descendant within $0.5\,\mathrm{Gyr}$.
+
+\begin{table*}
+\centering
+\caption{Host-galaxy evolution of matched dual-AGN and single-AGN systems in
+the FABLE mass analogue. Fractions give lower and upper limits on the
+probability that the two PSB galaxies share a descendant within
+$0.5\,\mathrm{Gyr}$. Limits on $\Delta f=f_{\rm dual}-f_{\rm single}$ follow
+from the spacing between saved galaxy outputs. Bootstrap ranges enclose the
+outer central 68 percent limits from 2,000 resamplings.}
+\label{tab:matched_hosts}
+\begin{tabular}{rrrrrr}
+\hline
+$z$ & $N_{\rm match}$ & $f_{\rm dual}$ & $f_{\rm single}$ & $\Delta f$ &
+Bootstrap range \\
+\hline
+3.394 & 70  & 0.929--0.986 & 0.943--0.986 & $-0.057$--0.043 & $-0.086$--0.071 \\
+2.848 & 81  & 0.852--0.951 & 0.790--0.926 & $-0.074$--0.160 & $-0.123$--0.210 \\
+1.499 & 130 & 0.669--0.800 & 0.677--0.823 & $-0.154$--0.123 & $-0.208$--0.177 \\
+\hline
+\end{tabular}
+\end{table*}
+
+\begin{figure*}
+\centering
+\includegraphics[width=\textwidth]{figures/hr5_matched_pair_host_evolution_fable.pdf}
+\caption{Evolution of host galaxies for matched dual-AGN and single-AGN
+systems in the FABLE mass analogue. Panel (a) gives the fraction whose two PSB
+galaxies share a descendant within $0.5\,\mathrm{Gyr}$. Panel (b) gives the
+difference between the two fractions. Thick vertical intervals show the bounds
+set by the spacing between saved galaxy outputs. Thin intervals enclose the
+outer central 68 percent limits from 2,000 resamplings.}
+\label{fig:matched_hosts}
+\end{figure*}
+
+\subsection{Possible Binary Captures after Active Pairs}
+
+A candidate pair contributes a later possible binary capture only when one
+member is numerically removed and the catalogue assigns the other member as the
+surviving SMBH. The removal time lies between two consecutive saved outputs.
+Both SMBHs appear in the earlier output while only the assigned surviving SMBH
+appears in the later output. A pair counts as a non-event when one member is
+removed but has a different assigned companion. For pairs in which both members
+remain through the final saved output, the available follow-up ends without a
+possible binary capture.
+
+One subsequent assignment illustrates the three-dimensional histories. At
+$z=1.499$, SMBH 33570 is the most massive member of the dual AGN sample and has
+$M_{\rm BH}=4.81\times10^{8}\,M_\odot$. The active companion, SMBH 161359, has
+$M_{\rm BH}=2.85\times10^{7}\,M_\odot$ and lies 3.22 pkpc away. SMBH 161359 is
+numerically removed between outputs 117 and 118 and the catalogue assigns SMBH
+33570 as the surviving companion. In the saved history of SMBH 33570, 16
+removed SMBHs are assigned directly to the same object.
+
+Figure~\ref{fig:massive_dual_trajectory} follows SMBH 33570, SMBH 161359, and
+the other removed SMBHs in physical coordinates centered on SMBH 33570 at every
+saved output. Each trajectory includes the final continuous segment within 50
+pkpc during the preceding 1 Gyr and ends at the last output in which the SMBH
+remains resolved. Because the saved outputs leave some trajectories sparsely
+sampled, we fit each coordinate as a function of cosmic time with a smoothing
+spline. The spline uses piecewise polynomials with degree no greater than three
+and limits the combined residual in three dimensions to approximately 3 pkpc.
+Four or more saved positions permit a cubic spline. Three positions permit a
+quadratic fit while two positions define a linear fit. An SMBH recorded at only
+one position remains a single point.
+
+Every fitted curve remains within the sampled time interval and matches both
+end points. Symbols mark the positions saved in HR5. Symbol area represents the
+recorded SMBH mass while color represents redshift. The fitted curves close the
+visual gaps between saved outputs but add no phase-space information. The dual
+AGN classification applies only at output 117 because most intermediate outputs
+lack luminosities. Neither the fitted curves nor the saved positions establish
+bound orbits or verify the assigned capture partners.
+
+\begin{figure*}
+\centering
+\includegraphics[width=\textwidth]{figures/hr5_massive_dual_agn_trajectories.pdf}
+\caption{Three-dimensional trajectories associated with SMBH 33570, the most
+massive member of the dual AGN sample at $z=1.499$. Coordinates give physical
+positions relative to SMBH 33570. We fit the three coordinates against cosmic
+time with smoothing splines formed from polynomials of degree no greater than
+three. The target residual combined over the three coordinates is 3 pkpc.
+The fits remain within the sampled intervals and match the end points. Symbols
+mark the positions saved in HR5. Symbol area gives SMBH mass while the color
+of each symbol and curve gives redshift. An orange outline marks SMBH 33570 at
+selection and a magenta outline marks the active companion, SMBH 161359.
+SMBHs with only one saved position appear without a fitted curve. The fitted
+curves guide visual interpretation and do not establish bound orbital motion
+or physical coalescence.}
+\label{fig:massive_dual_trajectory}
+\end{figure*}
+
+The dual AGN candidates and single-AGN pairs differ in mass ratio, separation,
+and relative speed. A direct comparison of the two fractions followed by a
+possible binary capture would mix simultaneous activity with differences in
+the orbital properties. We retain systems that contain exactly two SMBHs with
+$M_{\rm BH}\geq10^{6}\,M_\odot$ and describe every pair by
+\begin{equation}
+\begin{aligned}
+\boldsymbol{x}=(&\log_{10}M_1,\ \log_{10}q,\ \log_{10}r_{\rm 3D},\\
+&\log_{10}[v_{\rm rel}+10\,\mathrm{km\,s^{-1}}]).
+\end{aligned}
+\label{eq:matching_properties}
+\end{equation}
+We divide each quantity by the pooled standard deviation of the same quantity.
+Nearest-neighbor matching then assigns one single-AGN pair to each dual AGN
+candidate without replacement. At $z=2.848$, the procedure matches 326 dual AGN
+candidates to 326 of the 470 single-AGN pairs. At $z=1.499$, all 243 dual AGN
+candidates are matched to 243 of the 1,135 single-AGN pairs. The largest
+absolute standardized mean difference decreases from 0.328 to 0.088 at
+$z=2.848$ and from 0.486 to 0.031 at $z=1.499$.
+
+Every removal time remains bounded by two consecutive saved outputs.
+Table~\ref{tab:matched_capture} reports the resulting lower and upper fractions
+at 1 Gyr. The excess for dual AGN candidates ranges from 0.031 to 0.043 at
+$z=2.848$ and from 0.053 to 0.070 at $z=1.499$. Each range expresses the bounds
+set by the spacing between saved outputs rather than a confidence interval. The
+midpoints of the intervals give excesses of $0.037^{+0.025}_{-0.026}$ and
+$0.062^{+0.039}_{-0.031}$. The uncertainties enclose the central 68 percent
+range from 500 resamplings of the matched systems.
+
+After matching the four measured properties of each pair, the two populations
+retain a positive association between simultaneous activity and a later
+possible binary capture. The measurement demonstrates neither accelerated
+orbital decay nor physical coalescence because the companion in each possible
+binary capture is assigned rather than directly identified.
+
+This positive association differs from the host-galaxy result in
+Section~\ref{sec:host_evolution}. The host calculation uses directly identified
+PSB galaxies and does not use an assigned capture companion. It finds no
+measurable difference after matching in both SMBH and host properties. The two
+tests therefore constrain different stages and should not be combined into a
+single delay measurement.
+
+\begin{table*}
+\centering
+\caption{Fractions of the matched dual AGN candidates and the matched
+single-AGN pairs followed by a possible binary capture within
+$1\,\mathrm{Gyr}$. Ranges in $f_{\rm dual}$ and $f_{\rm single}$ give the
+bounds set by the spacing between saved outputs. The standardized mean
+differences (SMDs) use the four matching quantities in
+Equation~\ref{eq:matching_properties}.}
+\label{tab:matched_capture}
+\begin{tabular}{rrrrrrrr}
+\hline
+$z$ & $N_{\rm dual}$ & $N_{\rm single}$ & $N_{\rm match}$ &
+$\max|\mathrm{SMD}|_{\rm before}$ & $\max|\mathrm{SMD}|_{\rm after}$ &
+$f_{\rm dual}$ & $f_{\rm single}$ \\
+\hline
+2.848 & 326 & 470 & 326 & 0.328 & 0.088 & 0.893--0.902 & 0.859--0.862 \\
+1.499 & 243 & 1,135 & 243 & 0.486 & 0.031 & 0.749--0.753 & 0.683--0.695 \\
+\hline
+\end{tabular}
+\end{table*}
+
+\begin{figure*}
+\centering
+\includegraphics[width=\textwidth]{figures/hr5_dual_agn_precursors.pdf}
+\caption{Observational selection and later possible binary captures of the
+active SMBH pairs in HR5. Panel (a) gives the probability that a dual AGN
+candidate selected in three dimensions satisfies the limit on projected
+separation and the indicated line-of-sight velocity limit over 128 viewing
+directions. Panel (b) compares the distributions of SMBH mass ratios for the
+dual AGN and single-AGN samples for systems that contain exactly two SMBHs.
+Panel (c) shows the cumulative fraction followed by a possible binary capture.
+Dark bands show the lower and upper cumulative fractions allowed by the
+interval between saved outputs of each numerical removal. Light bands enclose
+the central 68 percent range from 500 resamplings of the systems. Panel (d)
+shows the excess for the matched dual AGN candidates at $1\,\mathrm{Gyr}$.
+Thick vertical intervals give the bounds set by the spacing between saved
+outputs. Thin vertical intervals enclose the central 68 percent range of the
+excess calculated from interval midpoints in the bootstrap resampling.}
+\label{fig:dual_precursors}
+\end{figure*}
+\section{Discussion}\label{sec:discussion}
+
+\subsection{Binary Capture and Physical Coalescence}
+
+The HR5 calculation combines two sink particles when the separation falls below
+$4\Delta x$ and the relative speed is smaller than the two-body escape speed
+\citep{Lee2021}. We refer to the numerical event as a binary capture. The
+capture radius exceeds by several orders of magnitude the separation at which
+gravitational radiation rapidly drives an SMBH binary toward physical
+coalescence. Stellar scattering, gas dynamics, and the response of dark matter
+govern the orbital evolution between the two scales. Direct identification of
+the partner in each binary capture would therefore define a population of
+candidate binaries rather than a population of physical coalescences.
+
+The phase-space test imposes a stronger limitation on the present catalogue.
+Almost every assigned pair moves faster than the two-body escape speed at the
+last output in which both SMBHs are present. The histories of sink particles
+nevertheless determine the number and redshift distribution of the numerical
+removals that define the possible binary captures. Estimates of the mass of
+the surviving SMBH, the mass ratio, and the relative orbit all depend on the
+assigned companion. The assigned pairs could provide initial conditions for
+integrations of physical orbits only after direct records identify the capture
+partners. FABLE also shows premature removal and numerical displacement of
+black hole particles. Corrections for the numerical artifacts suppress the
+population of high-mass events \citep{Buttigieg2025}.
+
+Analytic decay times for haloes or galaxies should not be added
+indiscriminately after a direct numerical encounter. The analytic estimates
+often describe the evolution from a virial radius to the center of a galaxy.
+Adding the same interval after an encounter on a kiloparsec scale would count
+part of the orbital decay twice. A physical delay model must instead begin at
+the actual radius of the numerical encounter and retain the mass, redshift,
+and environment of each event.
+
+\subsection{Active SMBH Pairs as Precursors}
+
+A pair of luminous SMBHs separated by less than 30 pkpc defines a different
+population from a pair in which only one SMBH is active. Before matching, the
+dual AGN candidates have larger SMBH mass ratios. The one-to-one comparison
+reduces the measurable differences in primary mass, mass ratio, separation,
+and relative speed. At each of the two redshifts used for the comparison, a
+larger fraction of the dual AGN candidates is followed by a possible binary
+capture. The matched samples therefore retain an association between
+simultaneous SMBH activity and a later possible binary capture.
+
+The association does not identify the physical cause. Gas richness, the mass
+ratio of the host galaxies, orbital geometry, and nuclear structure may affect
+both SMBH luminosity and the subsequent orbital evolution
+\citep{Capelo2017,Chen2023,Saeedzadeh2024}. The comparison between host galaxies
+matches eight measured properties and follows the two directly identified PSB
+galaxies. The comparison finds no difference between the matched samples in
+the fraction of galaxy pairs that share a descendant within
+$0.5\,\mathrm{Gyr}$. A positive association with a possible binary capture
+appears only when the analysis assigns a surviving SMBH after a numerical
+removal. The contrast argues against interpreting the association as evidence
+that dual activity accelerates orbital decay.
+
+\subsection{Comparison with FABLE}
+
+FABLE directly records the two black hole particles involved in each event
+that FABLE classifies as a numerical merger and follows the simulation to
+$z=0$. Under the adopted cuts in SMBH mass and host mass, 513 of 10,716
+numerical mergers require no additional delay before the two host systems join.
+The corresponding fraction is 0.0479 \citep{Buttigieg2025}. HR5 ends at
+$z=0.625$ and does not record the capture partner. The available catalogues
+therefore do not permit a direct numerical comparison.
+
+We instead measure how the HR5 result changes as the tests of the assigned
+companion become more restrictive. The FABLE mass analogue contains 25,494
+possible binary captures. Requiring the analysis to assign only one removed
+SMBH to the same surviving SMBH in a saved output leaves 22,451 events. The
+additional requirement that the two SMBHs, treated as point masses, satisfy
+$v_{\rm rel}\leq v_{\rm esc}$ at the last common output leaves 33 events.
+Table~\ref{tab:fable_sensitivity} and Figure~\ref{fig:fable_sensitivity} show
+the corresponding bounds on the timing. The reduction to 33 systems is
+drastic. The phase-space test changes the selected population rather than
+merely refining the precision of the full sample.
+
+The HR5 fractions do not provide evidence for a physical difference from
+FABLE. HR5 assigns the total mass of a PSB galaxy as the host mass whereas
+FABLE measures the host mass within twice the stellar half-mass radius. The
+strict HR5 test also omits the host potential and unresolved matter from the
+calculation of $v_{\rm esc}$. Most importantly, the HR5 companion remains an
+assignment based on distance and mass. The comparison measures the sensitivity
+of the results to the assignment. The comparison does not measure a difference
+in orbital decay between the two simulations.
+
+\begin{table*}
+\centering
+\caption{Sensitivity of the timing of host evolution in HR5 to the assigned
+companion under the FABLE mass analogue. Fractions give the lower and upper
+limits on systems that require no additional time for their hosts to join.
+The FABLE row gives the published fraction of numerical mergers that require
+no added host delay.}
+\label{tab:fable_sensitivity}
+\begin{tabular}{lrr}
+\hline
+Selection & Number of events & Fraction requiring no added host delay \\
+\hline
+All HR5 assignments & 25,494 & 0.637--0.885 \\
+One assignment per survivor and output & 22,451 & 0.647--0.887 \\
+One assignment and point-mass bound & 33 & 0.788--1.000 \\
+FABLE numerical partners & 10,716 & 0.0479 \\
+\hline
+\end{tabular}
+\end{table*}
+
+\begin{figure*}
+\centering
+\includegraphics[width=\textwidth]{figures/hr5_fable_companion_sensitivity.pdf}
+\caption{Dependence of the HR5 comparison on the assigned companion. Panel
+(a) gives the number of events after the FABLE mass analogue and two stricter
+tests. Panel (b) gives lower and upper timing limits for the fraction that
+requires no additional host delay. The horizontal line marks the published
+FABLE fraction. The point-mass test omits the host potential and unresolved
+matter.}
+\label{fig:fable_sensitivity}
+\end{figure*}
+
+\subsection{Limits of the Present Population}
+
+HR5 ends at $z=0.625$. The measured decline in the abundance of dual AGN
+candidates does not determine the abundance at the present epoch without an
+explicit extrapolation. The finite interval between saved outputs in the
+histories of sink particles also limits the temporal resolution of the rate
+because the analysis assigns several possible binary captures to the same
+interval. The effective volume excludes the region near the outer boundary
+although residual spatial variations in refinement and in the sampling of sink
+particles may remain.
+
+We assign a surviving SMBH by comparing the histories of removed and surviving
+sink particles. Dense regions contain several possible companions. For 6.54
+percent of the possible binary captures, the analysis assigns more than one
+removed SMBH to the same surviving SMBH in the same saved output. The
+phase-space test reveals the ambiguity but does not identify the true
+companion. A direct record of each binary capture would identify the capture
+partner.
+
+The detailed comparisons of active SMBH pairs use outputs at $z=2.848$,
+$z=1.499$, and $z=0.625$. The sparse temporal sampling determines neither the
+duration of simultaneous activity nor the ratio of active time to residence
+time below 30 pkpc. Measurements of the neutral hydrogen column density along
+the six available directions also do not replace a calculation of attenuation
+for the redshifted spectra. Direct PSB assignments identify both hosts for
+15,940 of 15,946 spatially selected active pairs. The links between galaxies
+bound the time at which two PSB galaxies acquire a common descendant but do
+not define the instant of physical galaxy coalescence. The different apertures
+used to measure stellar mass in HR5 and FABLE further limit a quantitative
+comparison between the two host populations.
+
+\subsection{Requirements for a Physical Coalescence Calculation}
+
+A subsequent study will calculate the orbital evolution of SMBH binaries in a
+fuzzy dark matter wave field. The physical coalescence time must include three
+successive intervals. The first extends from the scale of numerical binary
+capture to $1\,\mathrm{pc}$. The second extends from $1\,\mathrm{pc}$ to
+$0.01\,\mathrm{pc}$ in fuzzy dark matter. The third covers the orbit in which
+gravitational radiation dominates. Binaries with calculated decay times longer
+than the available cosmic time must be classified as incomplete rather than as
+coalescences.
+
+The phase-space test limits the role of HR5 in the subsequent study. Binary
+captures provide a cosmological reference rate while active SMBH pairs provide
+a comparison population for simultaneous accretion. Candidate pairs defined
+only by associating removed sink particles with surviving SMBHs should not set
+the initial conditions for integrations of physical binaries. Direct records
+must first identify the capture partners. The host catalogues provide galaxy
+properties for population tests but do not correct an inaccurate assignment
+of an SMBH companion.
+
+A calculation for a pulsar timing array must then use the chirp-mass
+distribution of directly identified binaries, the probability of physical
+coalescence, and the frequency-dependent residence time. A fixed time offset
+or a fixed emission duration provides none of the required quantities.
+
+\section{Summary}\label{sec:summary}
+
+We identify 576,278 numerical removals of sink particles in the evolution
+histories of 1,688,677 SMBHs in HR5. The volume-averaged rate of possible
+binary captures reaches a maximum near $z=3$. As the lower limit on the
+directly recorded mass $M_{\rm rem}$ increases, the maximum shifts to later
+cosmic times.
+
+Every assigned surviving SMBH satisfies the mass criterion and the limit on
+search distance adopted in the analysis. Only 41 of 576,277 pairs
+with finite positions and velocities satisfy $v_{\rm rel}\leq v_{\rm esc}$ at
+the last common output. The histories of sink particles record each numerical
+removal but do not identify the capture partner. The mass ratios and relative
+orbital quantities therefore describe assigned candidate pairs rather than
+verified capture pairs.
+
+Spatially selected active SMBH pairs first appear above the fiducial luminosity
+limit at $z=8.666$. Direct PSB assignments identify both hosts for 15,940 of
+15,946 pairs, and 14,698 occupy distinct PSB galaxies. At $z=2.85$, spatial
+jackknife estimates give a distinct-host number density of
+$(2.22\pm0.17)\times10^{-4}\,\mathrm{cMpc^{-3}}$. The fraction in distinct
+hosts decreases from 0.951 at this epoch to 0.487 at $z=0.625$. A modified
+Schechter-like function describes the measured density with an RMS residual of
+0.281 dex.
+
+The FABLE mass analogue contains 281 matched dual-AGN and single-AGN systems
+at three redshifts. We match both SMBH and host-galaxy properties before
+following the two PSB galaxies. At every redshift, the bounds on the difference
+in the fraction that shares a descendant within $0.5\,\mathrm{Gyr}$ include
+zero. Simultaneous activity is therefore not associated with a measurable
+change in the subsequent host evolution under the adopted selection.
+
+A separate comparison matches four properties of the SMBH pairs and follows
+possible binary captures. The excess for dual-AGN systems is bounded by
+0.031--0.043 at $z=2.85$ and 0.053--0.070 at $z=1.50$. This positive
+association depends on assigned companions. Under the FABLE mass analogue,
+25,494 assignments become 22,451 after requiring one assignment to each
+survivor and only 33 after adding the point-mass phase-space test. The result
+does not determine the probability of physical coalescence.
+
+Direct capture partners remain necessary for a physical interpretation. The
+rate of numerical removal, the host-confirmed dual-AGN abundance, and the
+host-galaxy evolution provide reproducible HR5 references. None replaces an
+environment-dependent calculation of inspiral.
+
+\section*{Data Availability}
+
+The histories of sink particles in Horizon Run 5 belong to the collaboration
+and are not distributed with the article. The scripts used for analysis and
+figure generation are available at
+\href{https://github.com/kjhan0606/fdm_sink_merge}{github.com/kjhan0606/fdm\_sink\_merge}.
+Derived catalogues and
+numerical values underlying the figures and tables will be shared upon
+reasonable request to the corresponding author.
+
+\acknowledgments
+The authors thank the Horizon Run 5 collaboration for the simulation and the
+SMBH histories used in this study. This work was supported by the Korea
+Institute for Advanced Study. Computational resources were provided by the KIAS Center for
+Advanced Computation. JK is supported by KIAS Individual Grants (KG039603) at
+the Korea Institute for Advanced Study. Large data transfer was supported by
+the Korea Research Environment Open NETwork (KREONET).
+
+\bibliography{references}
+
+\end{document}
